@@ -5,6 +5,7 @@ import Dashboard from './pages/admin/Dashboard'
 import ProveedoresPage from './pages/admin/ProveedoresPage'
 import ProductosPage from './pages/admin/ProductosPage'
 import ImagesPage from './pages/admin/ImagesPage'
+import ImagenesFamiliaPage from './pages/admin/ImagenesFamiliaPage'
 import ImportarElitPage from './pages/admin/ImportarElitPage'
 import ImportarInvidPage from './pages/admin/ImportarInvidPage'
 import CargarJsonPage from './pages/admin/CargarJsonPage'
@@ -91,6 +92,7 @@ function App() {
           <Route path="categorias" element={<CategoriasPage />} />
           <Route path="depurar" element={<DepurarPage />} />
           <Route path="imagenes" element={<ImagesPage />} />
+          <Route path="imagenes/familias" element={<ImagenesFamiliaPage />} />
           <Route path="promociones" element={<PromocionesPage />} />
           <Route path="usuarios" element={<UsuariosPage />} />
           <Route path="presupuestos" element={<PresupuestosPage />} />

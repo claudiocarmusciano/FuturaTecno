@@ -215,6 +215,10 @@ function ImagesPage() {
             title="10 productos por clic en DuckDuckGo y Anthropic (gasta crédito). Cada clic sigue con los 10 siguientes.">
             <IconSearchLine /> {buscando === 'internet' ? 'Buscando en internet…' : 'Buscar en internet (de a 10)'}
           </button>
+          <Link to="/admin/imagenes/familias" className="btn btn-secondary"
+            title="Los productos sin foto agrupados por marca y modelo: una foto por familia se aplica a todos.">
+            Cargar por familia
+          </Link>
         </div>
         {mensaje && <p style={{ marginTop: '12px', color: 'var(--color-text)' }}>{mensaje}</p>}
       </div>

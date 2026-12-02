@@ -18,7 +18,13 @@ import java.util.regex.Pattern;
 public class ImagenManualService {
     private final JdbcTemplate jdbc;
 
-    public ImagenManualService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public ImagenManualService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+        this.familias = new FamiliaFotoService(jdbc);
+    }
+
+    /** Familias de foto (V53): solo necesita la base, se arma acá para no cambiar a quien construye este servicio. */
+    private final FamiliaFotoService familias;
 
     static String normalizar(String texto) {
         return texto == null ? "" : texto.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
@@ -266,6 +272,38 @@ public class ImagenManualService {
      * que poder reemplazarla sin chocar con un recuerdo.
      */
     public Optional<String> buscarPorFamilia(String marca, String modelo, String especificaciones) {
+        // 1) La foto que el admin eligió para la familia (Admin → Imágenes → Por familia).
+        Optional<String> guardada = familias.buscar(marca, modelo, especificaciones);
+        if (guardada.isPresent()) return guardada;
+        // 2) Un pariente con la clave de siempre; 3) uno de la misma familia de foto (más amplia).
+        Optional<String> pariente = parienteClaveFamilia(marca, modelo, especificaciones);
+        return pariente.isPresent() ? pariente : parienteFamiliaFoto(marca, modelo, especificaciones);
+    }
+
+    /** Pariente con foto de la misma familia de foto ({@link FamiliaFoto}): cambia procesador, pantalla, códigos. */
+    private Optional<String> parienteFamiliaFoto(String marca, String modelo, String especificaciones) {
+        Map<String, String> uniones = familias.uniones();
+        var propia = familias.pertenencia(marca, modelo, null, especificaciones, uniones);
+        String m = claveSuelta(marca);
+        if (propia.isEmpty() || m.isEmpty()) return Optional.empty();
+        List<ParienteConFoto> parientes = jdbc.query("""
+                SELECT id, marca, modelo, imagen_url, activo FROM productos
+                WHERE regexp_replace(lower(marca), '[^a-z0-9]', '', 'g') = ?
+                  AND nullif(trim(imagen_url), '') IS NOT NULL AND NOT familia_foto_excluida
+                """,
+                (rs, row) -> new Object[]{rs.getLong("id"), rs.getString("marca"), rs.getString("modelo"),
+                        rs.getString("imagen_url"), rs.getBoolean("activo")},
+                m).stream()
+                .filter(c -> familias.pertenencia((String) c[1], (String) c[2], null, null, uniones)
+                        .map(p -> p.clave().equals(propia.get().clave())).orElse(false))
+                .map(c -> new ParienteConFoto((Long) c[0], (String) c[3], (Boolean) c[4],
+                        IdentidadProductoService.coloresDe((String) c[2])))
+                .toList();
+        String texto = (modelo == null ? "" : modelo) + " · " + (especificaciones == null ? "" : especificaciones);
+        return elegirPariente(IdentidadProductoService.coloresDe(texto), parientes);
+    }
+
+    private Optional<String> parienteClaveFamilia(String marca, String modelo, String especificaciones) {
         String familia = claveFamilia(marca, modelo);
         String m = claveSuelta(marca);
         if (familia.isEmpty() || m.isEmpty()) return Optional.empty();
