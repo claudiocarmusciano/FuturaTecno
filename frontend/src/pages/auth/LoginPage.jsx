@@ -12,6 +12,12 @@ function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
+  // Vuelta desde una sesión vencida (AuthContext): aviso y, al ingresar, regreso a esa pantalla.
+  const params = new URLSearchParams(location.search)
+  const sesionVencida = params.get('vencida') === '1'
+  const volverParam = params.get('volver')
+  const volver = volverParam && volverParam.startsWith('/') && !volverParam.startsWith('//') ? volverParam : null
+  const destino = (data) => location.state?.from || volver || (data.rol === 'ADMIN' ? '/admin' : '/')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -21,7 +27,7 @@ function LoginPage() {
       const data = await login(email, password)
       // Si venía de una pantalla que exige sesión (ej. el checkout), vuelve ahí.
       // Si no, admin al panel y usuario común al catálogo.
-      navigate(location.state?.from || (data.rol === 'ADMIN' ? '/admin' : '/'))
+      navigate(destino(data))
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo iniciar sesión.')
     } finally {
@@ -36,7 +42,7 @@ function LoginPage() {
       const data = await loginConGoogle(credential)
       // Si venía de una pantalla que exige sesión (ej. el checkout), vuelve ahí.
       // Si no, admin al panel y usuario común al catálogo.
-      navigate(location.state?.from || (data.rol === 'ADMIN' ? '/admin' : '/'))
+      navigate(destino(data))
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo iniciar sesión con Google.')
     } finally {
@@ -55,6 +61,11 @@ function LoginPage() {
         <h1 style={{ fontSize: '22px', marginBottom: '4px', textAlign: 'center' }}>Iniciar sesión</h1>
         <p style={{ color: 'var(--color-text-muted)', fontSize: '13px', marginBottom: '24px', textAlign: 'center' }}>Ingresá a tu cuenta</p>
 
+        {sesionVencida && !error && (
+          <div style={{ background: 'var(--color-bg-subtle, #eef6fb)', border: '1px solid var(--color-border)', borderLeft: '4px solid var(--color-accion)', padding: '11px 14px', borderRadius: '2px', marginBottom: '16px', fontSize: '14px' }}>
+            Tu sesión venció (dura 7 días). Volvé a ingresar y seguís donde estabas.
+          </div>
+        )}
         {error && (
           <div style={{ background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: '1px solid rgba(255,107,94,0.3)', padding: '11px 14px', borderRadius: '2px', marginBottom: '16px', fontSize: '14px' }}>
             {error}

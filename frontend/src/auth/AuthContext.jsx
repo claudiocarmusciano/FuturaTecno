@@ -12,6 +12,42 @@ const aplicarToken = (token) => {
   }
 }
 
+// La sesión (JWT) dura 7 días. Lee el vencimiento del propio token; si no se puede leer, se
+// considera vencido para no dejar al usuario con una sesión que el servidor ya rechaza.
+const tokenVencido = (token) => {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return !payload.exp || payload.exp * 1000 <= Date.now()
+  } catch { return true }
+}
+
+const tokenGuardado = () => {
+  try { return JSON.parse(localStorage.getItem('auth') || 'null')?.token || null } catch { return null }
+}
+
+// Sesión vencida: borra la sesión y manda al login con aviso, recordando a qué pantalla volver.
+// Va por window.location porque se dispara fuera del router (desde axios).
+let redirigiendo = false
+const cerrarPorVencimiento = () => {
+  if (redirigiendo) return
+  redirigiendo = true
+  localStorage.removeItem('auth')
+  aplicarToken(null)
+  const { pathname, search } = window.location
+  if (pathname === '/login') { redirigiendo = false; return }
+  const volver = encodeURIComponent(pathname + search)
+  window.location.assign(`/login?vencida=1&volver=${volver}`)
+}
+
+// Si el servidor rechaza una consulta (401/403) y el token guardado ya venció, la causa es la
+// sesión vencida: se avisa y se pide ingresar de nuevo en vez de mostrar "Forbidden".
+axios.interceptors.response.use(r => r, (err) => {
+  const status = err.response?.status
+  const token = tokenGuardado()
+  if ((status === 401 || status === 403) && token && tokenVencido(token)) cerrarPorVencimiento()
+  return Promise.reject(err)
+})
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [listo, setListo] = useState(false)
@@ -22,12 +58,29 @@ export function AuthProvider({ children }) {
     if (guardado) {
       try {
         const data = JSON.parse(guardado)
-        aplicarToken(data.token)
-        setUser(data)
+        if (tokenVencido(data.token)) {
+          // Volvió con la sesión ya vencida: si estaba en una pantalla que la necesita, al login con aviso.
+          const p = window.location.pathname
+          if (p.startsWith('/admin') || p.startsWith('/mis-') || p.startsWith('/checkout') || p.startsWith('/pedido/')) {
+            cerrarPorVencimiento()
+            return
+          }
+          localStorage.removeItem('auth')
+        } else {
+          aplicarToken(data.token)
+          setUser(data)
+        }
       } catch { localStorage.removeItem('auth') }
     }
     setListo(true)
   }, [])
+
+  // Pestaña abierta varios días: revisa cada minuto y, si venció, avisa antes del primer error.
+  useEffect(() => {
+    if (!user?.token) return
+    const id = setInterval(() => { if (tokenVencido(user.token)) cerrarPorVencimiento() }, 60000)
+    return () => clearInterval(id)
+  }, [user])
 
   const guardarSesion = useCallback((data) => {
     localStorage.setItem('auth', JSON.stringify(data))
