@@ -20,6 +20,11 @@ function CategoriasPage() {
   const [sinCotizar, setSinCotizar] = useState([])
   const [auditando, setAuditando] = useState(true)
   const [eliminandoProductoId, setEliminandoProductoId] = useState(null)
+  // Asignación de categoría en lote desde la auditoría (2026-12-02).
+  const [seleccionAud, setSeleccionAud] = useState(new Set())
+  const [catAud, setCatAud] = useState('')
+  const [asignandoAud, setAsignandoAud] = useState(false)
+  const [mensajeAud, setMensajeAud] = useState('')
 
   const [creandoEn, setCreandoEn] = useState(null)    // id del padre, o 'raiz'
   const [nombreNuevo, setNombreNuevo] = useState('')
@@ -63,6 +68,38 @@ function CategoriasPage() {
   const contar = (nodos) => nodos.reduce((n, r) => n + 1 + (r.hijos || []).length, 0)
   const totalCategorias = contar(arbol)
   const totalVisibles = contar(arbolVisible)
+
+  // Solo hojas: los productos van siempre a una subcategoría, o a una principal sin subcategorías.
+  const hojas = arbol.flatMap(r => (r.hijos || []).length
+    ? [{ grupo: r.nombre, opciones: r.hijos.map(h => ({ id: h.id, nombre: h.nombre })) }]
+    : [{ grupo: null, opciones: [{ id: r.id, nombre: r.nombre }] }])
+
+  const alternarAud = (id) => setSeleccionAud(prev => {
+    const s = new Set(prev)
+    if (s.has(id)) s.delete(id); else s.add(id)
+    return s
+  })
+  const todosAud = sinCotizar.length > 0 && sinCotizar.every(p => seleccionAud.has(p.productoId))
+  const alternarTodosAud = () => setSeleccionAud(todosAud ? new Set() : new Set(sinCotizar.map(p => p.productoId)))
+  const seleccionarSinCategoria = () =>
+    setSeleccionAud(new Set(sinCotizar.filter(p => !p.categoria || p.categoria === 'Sin categoría').map(p => p.productoId)))
+
+  const asignarCategoriaAud = async () => {
+    if (!catAud || seleccionAud.size === 0) return
+    setAsignandoAud(true)
+    setMensajeAud('')
+    try {
+      const res = await axios.post('/api/admin/productos/asignar-categoria', { ids: [...seleccionAud], categoriaId: Number(catAud) })
+      setSeleccionAud(new Set())
+      setCatAud('')
+      setMensajeAud(res.data?.mensaje || 'Categoría asignada.')
+      await Promise.all([cargar(), cargarAuditoria()])
+    } catch (err) {
+      setMensajeAud('No se pudo asignar la categoría: ' + (err.response?.data?.error || err.message))
+    } finally {
+      setAsignandoAud(false)
+    }
+  }
 
   const manejarError = (err, fallback) => {
     setError(err.response?.data?.error || fallback)
@@ -234,7 +271,20 @@ function CategoriasPage() {
         <p style={{ color: 'var(--color-text-muted)', fontSize: '14px' }}>Productos que hoy no pueden cotizar por Andreani porque les falta peso o alguna medida. Completá los valores de su categoría o editá el producto puntualmente.</p>
         {auditando ? <p>Cargando auditoría...</p> : sinCotizar.length === 0 ? <p style={{ color: 'var(--color-success)' }}><IconCheck /> Todos los productos activos tienen peso y dimensiones resolubles.</p> : <>
           <p style={{ color: 'var(--color-danger)', fontWeight: 700 }}>{sinCotizar.length} producto(s) sin cotización automática.</p>
-          <div style={{ overflowX: 'auto', maxHeight: '300px' }}><table className="table"><thead><tr><th>Producto</th><th>Categoría</th><th>Falta</th><th aria-label="Acciones"></th></tr></thead><tbody>{sinCotizar.map(p => <tr key={p.productoId}><td><Link to={`/admin/productos?editar=${p.productoId}&origen=categorias`} title="Editar producto" className="link-fila">{p.producto}</Link></td><td>{p.categoria}</td><td>{p.faltan}</td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><button type="button" className="btn-accion danger" onClick={() => eliminarProductoSinCotizar(p)} disabled={eliminandoProductoId === p.productoId}>{eliminandoProductoId === p.productoId ? 'Eliminando...' : 'Eliminar'}</button></td></tr>)}</tbody></table></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', margin: '0 0 10px' }}>
+            <button type="button" className="btn btn-secondary" onClick={seleccionarSinCategoria}>Seleccionar los sin categoría</button>
+            <select value={catAud} onChange={e => setCatAud(e.target.value)} aria-label="Categoría a asignar" style={{ flex: '1 1 220px', maxWidth: '360px' }}>
+              <option value="">Elegí la categoría…</option>
+              {hojas.map((g, i) => g.grupo
+                ? <optgroup key={`g${i}`} label={g.grupo}>{g.opciones.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</optgroup>
+                : <option key={g.opciones[0].id} value={g.opciones[0].id}>{g.opciones[0].nombre}</option>)}
+            </select>
+            <button type="button" className="btn btn-primary" onClick={asignarCategoriaAud} disabled={asignandoAud || !catAud || seleccionAud.size === 0}>
+              {asignandoAud ? 'Asignando...' : `Asignar a ${seleccionAud.size} producto(s)`}
+            </button>
+          </div>
+          {mensajeAud && <p style={{ margin: '0 0 10px', fontSize: '14px' }}>{mensajeAud}</p>}
+          <div style={{ overflowX: 'auto', maxHeight: '300px' }}><table className="table"><thead><tr><th style={{ width: '32px' }}><input type="checkbox" checked={todosAud} onChange={alternarTodosAud} aria-label="Seleccionar todos" /></th><th>Producto</th><th>Categoría</th><th>Falta</th><th aria-label="Acciones"></th></tr></thead><tbody>{sinCotizar.map(p => <tr key={p.productoId}><td><input type="checkbox" checked={seleccionAud.has(p.productoId)} onChange={() => alternarAud(p.productoId)} aria-label={`Seleccionar ${p.producto}`} /></td><td><Link to={`/admin/productos?editar=${p.productoId}&origen=categorias`} title="Editar producto" className="link-fila">{p.producto}</Link></td><td>{p.categoria}</td><td>{p.faltan}</td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><button type="button" className="btn-accion danger" onClick={() => eliminarProductoSinCotizar(p)} disabled={eliminandoProductoId === p.productoId}>{eliminandoProductoId === p.productoId ? 'Eliminando...' : 'Eliminar'}</button></td></tr>)}</tbody></table></div>
         </>}
         <button type="button" className="btn btn-secondary" onClick={cargarAuditoria} disabled={auditando} style={{ marginTop: '12px' }}><IconRefresh /> Actualizar reporte</button>
       </div>
