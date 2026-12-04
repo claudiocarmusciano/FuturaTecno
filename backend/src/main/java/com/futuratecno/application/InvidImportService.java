@@ -166,11 +166,21 @@ public class InvidImportService {
     }
 
     /** Costo en USD del artículo de Invid (convierte ARS con la cotización; si ya es USD lo deja). */
-    private BigDecimal costoUsdInvid(JsonNode art, BigDecimal precioOrigen, BigDecimal cotizacion) {
+    /**
+     * IVA que se le saca a FINAL_PRICE (2026-12-04, pedido del usuario: desde la V52 el catálogo es SIN IVA
+     * y transferencia/MP lo suman, así que un costo con IVA lo cobraba dos veces). Invid no informa la
+     * alícuota por artículo, y casi todo su catálogo es informática (10,5%). Se usa 10,5% para todos a
+     * propósito: en un artículo de 21% el costo queda un poco arriba, nunca por debajo del real.
+     * Los impuestos internos quedan en el costo: no se descuentan como el IVA.
+     */
+    static final BigDecimal IVA_INVID = new BigDecimal("10.5");
+
+    static BigDecimal costoUsdInvid(JsonNode art, BigDecimal precioOrigen, BigDecimal cotizacion) {
         String moneda = txt(art, "CURRENCY");
         boolean esUsd = moneda != null && moneda.toUpperCase().contains("USD");
-        return esUsd ? precioOrigen.setScale(2, RoundingMode.HALF_UP)
-                     : precioOrigen.divide(cotizacion, 2, RoundingMode.HALF_UP);
+        BigDecimal sinIva = precioOrigen.divide(BigDecimal.ONE.add(IVA_INVID.movePointLeft(2)), 6, RoundingMode.HALF_UP);
+        return esUsd ? sinIva.setScale(2, RoundingMode.HALF_UP)
+                     : sinIva.divide(cotizacion, 2, RoundingMode.HALF_UP);
     }
 
     private String upsert(Proveedor proveedor, JsonNode art, BigDecimal precioArs, Integer stock,
@@ -192,9 +202,7 @@ public class InvidImportService {
 
         String moneda = txt(art, "CURRENCY");
         boolean esUsd = moneda != null && moneda.toUpperCase().contains("USD");
-        BigDecimal costoUsd = esUsd
-                ? precioArs.setScale(2, RoundingMode.HALF_UP)
-                : precioArs.divide(cotizacion, 2, RoundingMode.HALF_UP);
+        BigDecimal costoUsd = costoUsdInvid(art, precioArs, cotizacion);
 
         final String marcaF = marca != null ? marca : "—";
         final String modeloF = modelo != null ? modelo : (titulo != null ? titulo : "Producto " + codigoExterno);
@@ -301,7 +309,7 @@ public class InvidImportService {
         }
     }
 
-    private String txt(JsonNode node, String field) {
+    private static String txt(JsonNode node, String field) {
         String v = node.path(field).asText(null);
         return (v == null || v.isBlank() || "null".equalsIgnoreCase(v)) ? null : v.trim();
     }
