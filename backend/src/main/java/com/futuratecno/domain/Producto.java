@@ -67,6 +67,10 @@ public class Producto extends BaseEntity {
 
     // Override del margen y el flete de ESTE producto (V41). En null = usar el del proveedor,
     // que NO es lo mismo que 0% (eso sería vender al costo). La fórmula vive en PrecioService.
+    /** Solo productos del local (V54): a qué producto de un proveedor reemplaza en la tienda mientras haya stock. */
+    @Column(name = "reemplaza_producto_id")
+    private Long reemplazaProductoId;
+
     @Column(name = "margen_porcentaje")
     private BigDecimal margenPorcentaje;
 
@@ -262,4 +266,10 @@ public class Producto extends BaseEntity {
                 ? codigoExterno : "P" + getId();
         return prefijo + "-" + sufijo;
     }
+
+    public Long getReemplazaProductoId() { return reemplazaProductoId; }
+    public void setReemplazaProductoId(Long reemplazaProductoId) { this.reemplazaProductoId = reemplazaProductoId; }
+
+    /** Producto del stock del local físico (proveedor propio). */
+    public boolean esDelLocal() { return proveedor != null && proveedor.esPropio(); }
 }

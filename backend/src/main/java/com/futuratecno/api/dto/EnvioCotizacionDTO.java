@@ -21,6 +21,15 @@ public class EnvioCotizacionDTO {
         return dto;
     }
 
+    /** Productos del stock del local: solo retiro en el local, sin cargo. */
+    public static EnvioCotizacionDTO retiroEnLocal(String codigoModalidad) {
+        EnvioCotizacionDTO dto = new EnvioCotizacionDTO();
+        dto.disponible = true;
+        dto.mensaje = "Los productos del local se retiran en San Martín 2821, Olavarría.";
+        dto.opciones.add(new OpcionEnvio(codigoModalidad, BigDecimal.ZERO));
+        return dto;
+    }
+
     /** Entrega propia sin cargo para la zona de cobertura local. */
     public static EnvioCotizacionDTO entregaLocalGratis(String codigoModalidad) {
         EnvioCotizacionDTO dto = new EnvioCotizacionDTO();

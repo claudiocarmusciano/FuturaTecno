@@ -113,6 +113,8 @@ public class CargaJsonService {
         boolean reemplazo = !excluidos.isEmpty();
         Proveedor proveedor = proveedorRepository.findById(proveedorId)
                 .orElseThrow(() -> new IllegalArgumentException("Proveedor no encontrado: " + proveedorId));
+        if (proveedor.esPropio())
+            throw new IllegalArgumentException("El stock del local se carga a mano en Admin → Stock del local, no por listado.");
 
         CargaJsonResponse res = new CargaJsonResponse();
         int creados = 0, actualizados = 0, omitidos = 0, sinCategoria = 0, revision = 0, ocultos = 0;

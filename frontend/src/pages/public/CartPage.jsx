@@ -101,6 +101,9 @@ function CartPage() {
                         <Link to={`/producto/${i.productoId}`} style={{ fontWeight: 600, color: 'var(--color-text)', textDecoration: 'none' }}>
                           {i.nombre}
                         </Link>
+                        {i.enLocal && (
+                          <div style={{ fontSize: '12px', color: 'var(--color-price)', fontWeight: 600 }}>En stock en el local · retiro en el local</div>
+                        )}
                         {textoDemora(i) && (
                           <div style={{ fontSize: '12px', color: 'var(--color-warning)', fontWeight: 600 }}>Entrega en {textoDemora(i)}</div>
                         )}

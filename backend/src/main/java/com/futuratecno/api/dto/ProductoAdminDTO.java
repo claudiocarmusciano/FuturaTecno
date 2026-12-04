@@ -24,6 +24,11 @@ public class ProductoAdminDTO {
     private java.math.BigDecimal ventaUsd;
     private java.math.BigDecimal ventaArs;
 
+    /** Del stock del local (proveedor propio, V54): Depurar no lo propone dar de baja. */
+    private boolean delLocal;
+    public boolean isDelLocal() { return delLocal; }
+    public void setDelLocal(boolean delLocal) { this.delLocal = delLocal; }
+
     public ProductoAdminDTO() {}
 
     public ProductoAdminDTO(Long id, String categoria, String marca, String modelo, String proveedor, String imagenUrl) {

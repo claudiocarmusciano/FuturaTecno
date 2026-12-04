@@ -6,6 +6,7 @@ import ProveedoresPage from './pages/admin/ProveedoresPage'
 import ProductosPage from './pages/admin/ProductosPage'
 import ImagesPage from './pages/admin/ImagesPage'
 import ImagenesFamiliaPage from './pages/admin/ImagenesFamiliaPage'
+import StockLocalPage from './pages/admin/StockLocalPage'
 import ImportarElitPage from './pages/admin/ImportarElitPage'
 import ImportarInvidPage from './pages/admin/ImportarInvidPage'
 import CargarJsonPage from './pages/admin/CargarJsonPage'
@@ -96,6 +97,7 @@ function App() {
           <Route path="promociones" element={<PromocionesPage />} />
           <Route path="usuarios" element={<UsuariosPage />} />
           <Route path="presupuestos" element={<PresupuestosPage />} />
+          <Route path="stock-local" element={<StockLocalPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

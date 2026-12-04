@@ -61,6 +61,10 @@ public class EnvioService {
 
     @Transactional(readOnly = true)
     public EnvioCotizacionDTO cotizar(String cpDestino, List<ItemPedidoRequest> items) {
+        // Lo del stock del local (V54) se retira en el local, sin envío: el pedido entero va con retiro.
+        if (items != null && items.stream().anyMatch(this::esDelLocal)) {
+            return EnvioCotizacionDTO.retiroEnLocal("retiro-local");
+        }
         String cp = normalizarCp(cpDestino);
         if (cp == null) {
             throw new IllegalArgumentException("Ingresá un código postal válido (4 dígitos).");
@@ -160,6 +164,12 @@ public class EnvioService {
      * con la modalidad elegida y el costo queda "a cotizar".
      */
     @Transactional(readOnly = true)
+    private boolean esDelLocal(ItemPedidoRequest item) {
+        if (item == null || item.getVarianteId() == null) return false;
+        return varianteRepository.findById(item.getVarianteId())
+                .map(v -> v.getProducto() != null && v.getProducto().esDelLocal()).orElse(false);
+    }
+
     public BigDecimal costoDeModalidad(String cpDestino, String modalidad, List<ItemPedidoRequest> items) {
         try {
             EnvioCotizacionDTO cotizacion = cotizar(cpDestino, items);

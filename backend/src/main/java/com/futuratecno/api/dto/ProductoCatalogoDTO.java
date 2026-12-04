@@ -24,6 +24,8 @@ public class ProductoCatalogoDTO {
     public void setFiltros(java.util.Map<String, String> filtros) { this.filtros = filtros; }
 
     /** Demora de entrega en días cuando no es la normal de la tienda; null = entrega normal. */
+    /** Stock del local físico (V54): retiro en el local, disponible hoy. */
+    private boolean enLocal;
     private Integer demoraEntregaMinDias;
     private Integer demoraEntregaMaxDias;
 
@@ -78,4 +80,7 @@ public class ProductoCatalogoDTO {
 
     public List<VarianteCatalogoDTO> getVariantes() { return variantes; }
     public void setVariantes(List<VarianteCatalogoDTO> variantes) { this.variantes = variantes; }
+
+    public boolean isEnLocal() { return enLocal; }
+    public void setEnLocal(boolean enLocal) { this.enLocal = enLocal; }
 }

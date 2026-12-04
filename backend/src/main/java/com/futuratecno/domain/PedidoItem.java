@@ -53,6 +53,10 @@ public class PedidoItem extends BaseEntity {
     private BigDecimal precioCatalogoUsd;
 
     /** Demora de entrega del proveedor al confirmar (V44). Los dos null = la entrega normal. */
+    /** Unidades del local descontadas por este renglón (V54); se devuelven si el pedido vence o se cancela. */
+    @Column(name = "stock_local_reservado", nullable = false)
+    private Integer stockLocalReservado = 0;
+
     @Column(name = "demora_entrega_min_dias")
     private Integer demoraEntregaMinDias;
 
@@ -172,4 +176,7 @@ public class PedidoItem extends BaseEntity {
     public void setPrecioCatalogoUsd(BigDecimal precioCatalogoUsd) {
         this.precioCatalogoUsd = precioCatalogoUsd;
     }
+
+    public Integer getStockLocalReservado() { return stockLocalReservado; }
+    public void setStockLocalReservado(Integer stockLocalReservado) { this.stockLocalReservado = stockLocalReservado; }
 }

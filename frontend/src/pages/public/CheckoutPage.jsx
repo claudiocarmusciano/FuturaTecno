@@ -148,7 +148,9 @@ function CheckoutPage() {
     }
   }
 
-  const opcionElegida = envio?.opciones?.find(o => o.codigo === modoEnvio) || null
+  // Algo del stock del local (V54) = retiro en el local, sin envío: el backend lo fuerza igual.
+  const hayLocal = items.some(i => i.enLocal)
+  const opcionElegida = hayLocal ? null : (envio?.opciones?.find(o => o.codigo === modoEnvio) || null)
   const saldoPuntos = Number(misPuntos?.puntosDisponibles || 0)
   const baseProductosPago = medioPago === 'EFECTIVO' ? cashPrice(totalArs) : totalArs
   const maximoPuntosUsables = Math.max(0, Math.min(saldoPuntos, Math.floor(baseProductosPago / Number(cotizacionActual || 1))))
@@ -179,8 +181,8 @@ function CheckoutPage() {
         medioPago,
         puntosUsar: puntosAplicados,
         // Solo el CP y la modalidad: el costo lo recotiza el backend al confirmar.
-        cpDestino: modoEnvio ? cp : null,
-        modoEnvio: modoEnvio || null
+        cpDestino: !hayLocal && modoEnvio ? cp : null,
+        modoEnvio: hayLocal ? 'retiro-local' : (modoEnvio || null)
       })
       vaciar()
       pedidoConfirmado(pedido, medioPago)
@@ -256,7 +258,18 @@ function CheckoutPage() {
       </div>
 
       <div className="card">
-        <h2 style={{ fontSize: '17px', marginTop: 0 }}>Envío</h2>
+        <h2 style={{ fontSize: '17px', marginTop: 0 }}>{hayLocal ? 'Retiro' : 'Envío'}</h2>
+        {hayLocal ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '2px', border: '1px solid var(--color-accion)' }}>
+            <span style={{ flex: 1 }}>
+              {etiquetaEnvio('retiro-local')}
+              <span style={{ display: 'block', fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                Tu pedido incluye productos en stock en el local: se retira ahí. Te avisamos cuando esté listo.
+              </span>
+            </span>
+            <strong>Gratis</strong>
+          </div>
+        ) : <>
         <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--color-text-muted)' }}>
           Dentro de Olavarría (CP 7400) el envío es gratis. Para el resto del país, ingresá tu
           código postal para cotizar por Andreani. También podés coordinarlo al contactarnos.
@@ -339,6 +352,7 @@ function CheckoutPage() {
             </p>
           </div>
         )}
+        </>}
       </div>
 
       {/* Advertencia de vigencia: se acordó avisarlo al confirmar (y va también en el email). */}

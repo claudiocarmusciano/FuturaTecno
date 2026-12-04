@@ -186,8 +186,18 @@ function ProductDetailPage() {
             </p>
           )}
 
-          {/* Estimación de entrega (ETA) */}
-          {textoDemora(producto) ? (
+          {/* Estimación de entrega (ETA); lo del stock del local se retira en el local (V54) */}
+          {producto.enLocal ? (
+            <div style={{
+              background: 'var(--color-accent-light)', border: '1px solid var(--color-accion)', borderRadius: '2px',
+              padding: '14px 16px', marginBottom: '20px', fontSize: '14px', color: 'var(--color-text)'
+            }}>
+              <strong>En stock en el local · retiralo hoy</strong>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                Retiro en San Martín 2821, Olavarría. Este producto no se envía.
+              </div>
+            </div>
+          ) : textoDemora(producto) ? (
             <div style={{
               background: 'rgba(240, 192, 90, .12)', border: '1px solid rgba(240, 192, 90, .45)', borderRadius: '2px',
               padding: '14px 16px', marginBottom: '20px', fontSize: '14px', color: 'var(--color-text)'

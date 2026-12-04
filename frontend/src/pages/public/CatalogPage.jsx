@@ -517,7 +517,9 @@ function CatalogPage() {
                   ))}
 
                   <div className="card-pie" style={{ marginTop: 'auto', paddingTop: '12px' }}>
-                    {textoDemora(p)
+                    {p.enLocal
+                      ? <p style={{ fontSize: '11px', color: 'var(--color-price)', fontWeight: 700 }}>● En stock en el local · retiralo hoy</p>
+                      : textoDemora(p)
                       ? <p style={{ fontSize: '11px', color: 'var(--color-warning)', fontWeight: 600 }}>● Entrega en {textoDemora(p)}</p>
                       : <p style={{ fontSize: '11px', color: 'var(--color-price)' }}>● Stock sujeto a disponibilidad</p>}
                     {p.ultimaActualizacion && (

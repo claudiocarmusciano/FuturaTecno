@@ -137,6 +137,7 @@ public class ProductoAdminService {
                             p.getProveedor() != null ? p.getProveedor().getNombre() : null,
                             p.getImagenUrl());
                     dto.setCategoriaId(p.getCategoriaId());
+                    dto.setDelLocal(p.getProveedor() != null && p.getProveedor().esPropio());
                     dto.setCategoriaPadre(nombres != null ? nombres.getCategoriaPadre() : null);
                     dto.setSku(sku(p));
                     if (!variantes.isEmpty()) {
@@ -194,7 +195,9 @@ public class ProductoAdminService {
     @Transactional(readOnly = true)
     public List<ProductoAdminDTO> listarVencidos(int dias) {
         LocalDateTime corte = LocalDateTime.now().minusDays(Math.max(dias, 1));
+        // El stock del local (V54) no tiene feed que lo confirme: nunca se propone darlo de baja.
         return listar().stream()
+                .filter(d -> !d.isDelLocal())
                 .filter(d -> senalDeVigencia(d) != null && senalDeVigencia(d).isBefore(corte))
                 .sorted(Comparator.comparing(ProductoAdminService::senalDeVigencia))
                 .collect(Collectors.toList());

@@ -67,8 +67,21 @@ public class CatalogoService {
                 .findByProductoIdInAndActivoOrderByOrden(ids, true).stream()
                 .collect(Collectors.groupingBy(img -> img.getProducto().getId()));
 
+        // Stock del local (V54): un producto del local sin unidades no se muestra, y uno con unidades
+        // oculta al producto del proveedor que reemplaza (pedido del usuario: no publicar el mismo dos veces).
+        Set<Long> reemplazados = new java.util.HashSet<>();
+        Set<Long> localSinStock = new java.util.HashSet<>();
+        for (Producto p : productos) {
+            if (!p.esDelLocal()) continue;
+            int stock = variantesPorProducto.getOrDefault(p.getId(), List.of()).stream()
+                    .mapToInt(v -> v.getStock() == null ? 0 : v.getStock()).sum();
+            if (stock <= 0) localSinStock.add(p.getId());
+            else if (p.getReemplazaProductoId() != null) reemplazados.add(p.getReemplazaProductoId());
+        }
+
         List<ProductoCatalogoDTO> resultado = new ArrayList<>();
         for (Producto producto : productos) {
+            if (localSinStock.contains(producto.getId()) || reemplazados.contains(producto.getId())) continue;
             ProductoCatalogoDTO dto = toDTO(producto, cotizacion,
                     variantesPorProducto.getOrDefault(producto.getId(), List.of()),
                     imagenesPorProducto.getOrDefault(producto.getId(), List.of()));
@@ -183,6 +196,7 @@ public class CatalogoService {
                     .filter(e -> e != null && !e.isBlank()).collect(java.util.stream.Collectors.joining(" · "));
             dto.setFiltros(FiltrosCategoria.atributos(grupo, producto.getMarca(), producto.getModelo(), especificaciones));
         }
+        dto.setEnLocal(producto.esDelLocal());
         // La demora sale del proveedor, pero el catálogo público nunca lo nombra: solo los días.
         if (proveedor != null && proveedor.getDemoraEntregaMinDias() != null) {
             dto.setDemoraEntregaMinDias(proveedor.getDemoraEntregaMinDias());

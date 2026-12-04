@@ -26,6 +26,10 @@ public class Proveedor extends BaseEntity {
     private Boolean activo = true;
 
     /** Demora de entrega en días (V43). Los dos null = la entrega normal de la tienda. */
+    /** Stock propio del local (V54): Depurar no lo toca, las cargas no lo pisan, lo edita solo el admin. */
+    @Column(nullable = false)
+    private Boolean propio = false;
+
     @Column(name = "demora_entrega_min_dias")
     private Integer demoraEntregaMinDias;
 
@@ -84,4 +88,8 @@ public class Proveedor extends BaseEntity {
     public void setActivo(Boolean activo) {
         this.activo = activo;
     }
+
+    public Boolean getPropio() { return propio; }
+    public void setPropio(Boolean propio) { this.propio = propio; }
+    public boolean esPropio() { return Boolean.TRUE.equals(propio); }
 }

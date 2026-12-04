@@ -140,7 +140,10 @@ public class PedidoService {
         // el pedido igual sale: queda la modalidad con costo null ("a cotizar", se coordina).
         String modoEnvio = limpiar(req.getModoEnvio(), 30);
         String cpDestino = limpiar(req.getCpDestino(), 10);
-        if (modoEnvio != null && cpDestino != null) {
+        if (tieneLocal(pedido)) {
+            pedido.setModoEnvio(MODALIDAD_RETIRO_LOCAL);
+            pedido.setCostoEnvioArs(BigDecimal.ZERO);
+        } else if (modoEnvio != null && cpDestino != null) {
             pedido.setCpDestino(cpDestino);
             pedido.setModoEnvio(modoEnvio);
             pedido.setCostoEnvioArs(envioService.costoDeModalidad(cpDestino, modoEnvio, req.getItems()));
@@ -217,8 +220,51 @@ public class PedidoService {
             item.setDemoraEntregaMinDias(producto.getProveedor().getDemoraEntregaMinDias());
             item.setDemoraEntregaMaxDias(producto.getProveedor().getDemoraEntregaMaxDias());
         }
+        // Stock del local (V54): a diferencia del de proveedores, que pisa la sync de cada mañana,
+        // este es real y se descuenta al confirmar. Si el pedido falla después, la transacción lo devuelve.
+        if (producto.esDelLocal()) {
+            reservarLocal(item, variante, cantidad);
+        }
         pedido.getItems().add(item);
         return item;
+    }
+
+    private void reservarLocal(PedidoItem item, Variante variante, int cantidad) {
+        if (varianteRepository.descontarStock(variante.getId(), cantidad) == 0) {
+            int quedan = variante.getStock() == null ? 0 : Math.max(variante.getStock(), 0);
+            throw new IllegalArgumentException(quedan == 0
+                    ? "\"" + item.getProductoNombre() + "\" se agotó en el local. Revisá el carrito."
+                    : "Del \"" + item.getProductoNombre() + "\" quedan " + quedan + " en el local. Revisá el carrito.");
+        }
+        item.setStockLocalReservado(cantidad);
+    }
+
+    /** Devuelve al local lo que el pedido había descontado (vence o se cancela). Idempotente. */
+    private void devolverStockLocal(Pedido pedido) {
+        for (PedidoItem i : pedido.getItems()) {
+            int r = i.getStockLocalReservado() == null ? 0 : i.getStockLocalReservado();
+            if (r > 0 && i.getVariante() != null) {
+                varianteRepository.devolverStock(i.getVariante().getId(), r);
+                i.setStockLocalReservado(0);
+            }
+        }
+    }
+
+    /** Un pedido vencido que se reactiva vuelve a tomar el stock del local, si todavía alcanza. */
+    private void reservarDeNuevoLocal(Pedido pedido) {
+        for (PedidoItem i : pedido.getItems()) {
+            if (i.getProducto() != null && i.getProducto().esDelLocal() && i.getVariante() != null
+                    && (i.getStockLocalReservado() == null || i.getStockLocalReservado() == 0)) {
+                reservarLocal(i, i.getVariante(), i.getCantidad());
+            }
+        }
+    }
+
+    /** Lo del local se retira en el local: si el pedido tiene algo del local, el pedido entero es con retiro. */
+    static final String MODALIDAD_RETIRO_LOCAL = "retiro-local";
+
+    private static boolean tieneLocal(Pedido pedido) {
+        return pedido.getItems().stream().anyMatch(i -> i.getProducto() != null && i.getProducto().esDelLocal());
     }
 
     /**
@@ -394,12 +440,16 @@ public class PedidoService {
                         + "Armá una orden manual nueva con los mismos artículos.");
             }
             pedido.setVenceEn(null);
+            reservarDeNuevoLocal(pedido);
             // El link de Mercado Pago que tenía ya caducó con el pedido: se genera uno nuevo al pagar.
             pedido.setMercadoPagoPreferenceId(null);
             pedido.setMercadoPagoCheckoutUrl(null);
         }
         pedido.setEstado(nuevoEstado);
-        if (nuevoEstado == EstadoPedido.CANCELADO || nuevoEstado == EstadoPedido.VENCIDO) puntosService.revertirReserva(pedido);
+        if (nuevoEstado == EstadoPedido.CANCELADO || nuevoEstado == EstadoPedido.VENCIDO) {
+            puntosService.revertirReserva(pedido);
+            devolverStockLocal(pedido);
+        }
         return toDTO(pedidoRepository.save(pedido), true);
     }
 
@@ -437,6 +487,7 @@ public class PedidoService {
         for (Pedido p : vencidos) {
             p.setEstado(EstadoPedido.VENCIDO);
             puntosService.revertirReserva(p);
+            devolverStockLocal(p);
         }
         if (!vencidos.isEmpty()) {
             pedidoRepository.saveAll(vencidos);
