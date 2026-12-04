@@ -53,12 +53,26 @@ public class PrecioService {
      */
     public BigDecimal totalACobrar(String medioPago, BigDecimal totalArs, BigDecimal descuentoPuntosArs,
                                    BigDecimal costoEnvioArs, BigDecimal ivaPct) {
-        BigDecimal productos = totalArs != null ? totalArs : BigDecimal.ZERO;
+        return totalACobrar(medioPago, totalArs, descuentoPuntosArs, costoEnvioArs, ivaPct, BigDecimal.ZERO);
+    }
+
+    /**
+     * Igual, con la parte de {@code totalArs} que ya tiene el IVA incluido (Elit, Invid, local; V55):
+     * el IVA se suma solo a la proporción del resto. El descuento de efectivo y los puntos se reparten
+     * en proporción, así un pedido mixto no paga IVA sobre lo que ya lo trae.
+     */
+    public BigDecimal totalACobrar(String medioPago, BigDecimal totalArs, BigDecimal descuentoPuntosArs,
+                                   BigDecimal costoEnvioArs, BigDecimal ivaPct, BigDecimal ivaIncluidoArs) {
+        BigDecimal total = totalArs != null ? totalArs : BigDecimal.ZERO;
+        BigDecimal productos = total;
         if ("EFECTIVO".equals(medioPago)) productos = precioContadoEfectivo(productos);
         BigDecimal puntos = descuentoPuntosArs != null ? descuentoPuntosArs : BigDecimal.ZERO;
         BigDecimal neto = productos.subtract(puntos).max(BigDecimal.ZERO);
         BigDecimal iva = ivaPct != null ? ivaPct : BigDecimal.ZERO;
-        BigDecimal conIva = neto.multiply(BigDecimal.ONE.add(iva.divide(CIEN, 8, RoundingMode.HALF_UP)));
+        BigDecimal incluido = ivaIncluidoArs != null ? ivaIncluidoArs.max(BigDecimal.ZERO).min(total) : BigDecimal.ZERO;
+        BigDecimal proporcionSinIva = total.signum() == 0 ? BigDecimal.ONE
+                : BigDecimal.ONE.subtract(incluido.divide(total, 10, RoundingMode.HALF_UP));
+        BigDecimal conIva = neto.add(neto.multiply(proporcionSinIva).multiply(iva.divide(CIEN, 8, RoundingMode.HALF_UP)));
         BigDecimal base = conIva.add(costoEnvioArs != null ? costoEnvioArs : BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
         return "MERCADO_PAGO".equals(medioPago) ? precioMercadoPagoInmediato(base) : base;

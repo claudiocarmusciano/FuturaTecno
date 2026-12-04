@@ -272,4 +272,12 @@ public class Producto extends BaseEntity {
 
     /** Producto del stock del local físico (proveedor propio). */
     public boolean esDelLocal() { return proveedor != null && proveedor.esPropio(); }
+
+    /**
+     * Precio con IVA incluido (2026-12-04, pedido del usuario): Elit e Invid informan el costo con IVA
+     * (10,5% o 21% según el artículo) y el stock del local se carga igual. Al cobrar no se les suma IVA.
+     */
+    public boolean ivaIncluido() {
+        return esDelLocal() || "ELIT".equalsIgnoreCase(fuente) || "INVID".equalsIgnoreCase(fuente);
+    }
 }

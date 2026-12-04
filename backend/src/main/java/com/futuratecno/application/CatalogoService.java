@@ -197,6 +197,7 @@ public class CatalogoService {
             dto.setFiltros(FiltrosCategoria.atributos(grupo, producto.getMarca(), producto.getModelo(), especificaciones));
         }
         dto.setEnLocal(producto.esDelLocal());
+        dto.setIvaIncluido(producto.ivaIncluido());
         // La demora sale del proveedor, pero el catálogo público nunca lo nombra: solo los días.
         if (proveedor != null && proveedor.getDemoraEntregaMinDias() != null) {
             dto.setDemoraEntregaMinDias(proveedor.getDemoraEntregaMinDias());

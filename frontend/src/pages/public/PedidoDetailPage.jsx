@@ -97,7 +97,11 @@ function PedidoDetailPage() {
         {!pagado && (
           <p style={{ margin: '0 0 14px', fontSize: '14px', color: 'var(--color-text-muted)' }}>
             Total a cobrar: <strong>$ {formatNumber(pedido.totalCobroArs)}</strong>
-            {Number(pedido.ivaPorcentaje) > 0 && <> (incluye {Number(pedido.ivaPorcentaje)}% de IVA sobre los productos)</>}
+            {Number(pedido.ivaPorcentaje) > 0 && (Number(pedido.totalIvaIncluidoArs) >= Number(pedido.totalArs)
+              ? <> (precios con IVA incluido)</>
+              : Number(pedido.totalIvaIncluidoArs) > 0
+                ? <> (incluye {Number(pedido.ivaPorcentaje)}% de IVA sobre los productos que no lo traían incluido)</>
+                : <> (incluye {Number(pedido.ivaPorcentaje)}% de IVA sobre los productos)</>)}
           </p>
         )}
         {esTransferencia && !pagado && (

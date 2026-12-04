@@ -35,6 +35,10 @@ public class Pedido extends BaseEntity {
     @Column(name = "total_ars", nullable = false)
     private BigDecimal totalArs;
 
+    /** Parte de total_ars de renglones con IVA incluido (V55): el IVA del pedido no se les suma. */
+    @Column(name = "total_iva_incluido_ars", nullable = false)
+    private BigDecimal totalIvaIncluidoArs = BigDecimal.ZERO;
+
     /** Cotización USD/ARS usada para este pedido, para poder explicar el total en pesos. */
     @Column(name = "cotizacion_usada", nullable = false)
     private BigDecimal cotizacionUsada;
@@ -239,6 +243,8 @@ public class Pedido extends BaseEntity {
     public BigDecimal getMontoPagoArs() { return montoPagoArs; }
     public void setMontoPagoArs(BigDecimal montoPagoArs) { this.montoPagoArs = montoPagoArs; }
 
+    public BigDecimal getTotalIvaIncluidoArs() { return totalIvaIncluidoArs; }
+    public void setTotalIvaIncluidoArs(BigDecimal v) { this.totalIvaIncluidoArs = v != null ? v : BigDecimal.ZERO; }
     public BigDecimal getIvaPorcentaje() { return ivaPorcentaje; }
     public void setIvaPorcentaje(BigDecimal ivaPorcentaje) { this.ivaPorcentaje = ivaPorcentaje; }
 

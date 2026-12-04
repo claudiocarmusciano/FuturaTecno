@@ -90,6 +90,9 @@ public class PedidoDTO {
     public BigDecimal getCostoEnvioArs() { return costoEnvioArs; }
     public void setCostoEnvioArs(BigDecimal costoEnvioArs) { this.costoEnvioArs = costoEnvioArs; }
 
+    private BigDecimal totalIvaIncluidoArs;
+    public BigDecimal getTotalIvaIncluidoArs() { return totalIvaIncluidoArs; }
+    public void setTotalIvaIncluidoArs(BigDecimal v) { this.totalIvaIncluidoArs = v; }
     public BigDecimal getIvaPorcentaje() { return ivaPorcentaje; }
     public void setIvaPorcentaje(BigDecimal ivaPorcentaje) { this.ivaPorcentaje = ivaPorcentaje; }
 

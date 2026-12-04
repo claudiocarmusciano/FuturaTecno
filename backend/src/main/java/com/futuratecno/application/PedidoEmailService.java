@@ -173,6 +173,10 @@ public class PedidoEmailService {
     /** Los precios en pesos del mail son sin IVA; lo bancarizado se factura y suma el IVA a los productos. */
     private String iva(Pedido pedido) {
         if (pedido.getIvaPorcentaje() == null || pedido.getIvaPorcentaje().signum() == 0) return "";
+        java.math.BigDecimal incluido = pedido.getTotalIvaIncluidoArs() != null ? pedido.getTotalIvaIncluidoArs() : java.math.BigDecimal.ZERO;
+        if (pedido.getTotalArs() != null && incluido.compareTo(pedido.getTotalArs()) >= 0) return " Los precios incluyen IVA.";
+        if (incluido.signum() > 0) return " Los productos marcados \"IVA incluido\" ya lo traen; al resto se le suma el "
+                + pedido.getIvaPorcentaje().stripTrailingZeros().toPlainString() + "% de IVA, porque el pago se factura.";
         return " Los precios en pesos son sin IVA: al total se le suma el " + pedido.getIvaPorcentaje().stripTrailingZeros().toPlainString()
                 + "% de IVA sobre los productos, porque el pago se factura.";
     }

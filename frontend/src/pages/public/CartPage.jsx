@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../../cart/CartContext'
 import { useAuth } from '../../auth/AuthContext'
 import PaymentPrices from '../../components/PaymentPrices'
+import { transferTotal, totalIvaIncluido } from '../../utils/paymentPricing'
 import { IconCart, IconX } from '../../components/icons'
 import { textoDemora } from '../../utils/demora'
 import { MONTO_MINIMO_PEDIDO_USD, useCotizacion, minimoArs, textoMinimo } from '../../utils/minimoCompra'
@@ -159,7 +160,8 @@ function CartPage() {
           </button>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Total de productos</div>
-            <PaymentPrices precio={totalArs} usdPrice={totalUsd} />
+            <PaymentPrices precio={totalArs} usdPrice={totalUsd} transferPriceOverride={transferTotal(totalArs, totalIvaIncluido(items))}
+              ivaIncluido={items.length > 0 && items.every(i => i.ivaIncluido)} />
           </div>
         </div>
       </div>

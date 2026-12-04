@@ -83,4 +83,9 @@ public class ProductoCatalogoDTO {
 
     public boolean isEnLocal() { return enLocal; }
     public void setEnLocal(boolean enLocal) { this.enLocal = enLocal; }
+
+    /** Precio con IVA incluido (Elit, Invid, local): por transferencia/MP no se le suma IVA. */
+    private boolean ivaIncluido;
+    public boolean isIvaIncluido() { return ivaIncluido; }
+    public void setIvaIncluido(boolean ivaIncluido) { this.ivaIncluido = ivaIncluido; }
 }

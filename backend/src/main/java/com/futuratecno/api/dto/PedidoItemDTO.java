@@ -64,4 +64,8 @@ public class PedidoItemDTO {
     public void setDemoraEntregaMaxDias(Integer demoraEntregaMaxDias) { this.demoraEntregaMaxDias = demoraEntregaMaxDias; }
     public BigDecimal getPrecioCatalogoUsd() { return precioCatalogoUsd; }
     public void setPrecioCatalogoUsd(BigDecimal precioCatalogoUsd) { this.precioCatalogoUsd = precioCatalogoUsd; }
+
+    private boolean ivaIncluido;
+    public boolean isIvaIncluido() { return ivaIncluido; }
+    public void setIvaIncluido(boolean ivaIncluido) { this.ivaIncluido = ivaIncluido; }
 }

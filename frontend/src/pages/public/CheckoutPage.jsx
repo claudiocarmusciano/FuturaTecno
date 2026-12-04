@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { useCart } from '../../cart/CartContext'
 import { NOMBRE_NEGOCIO } from '../../config'
 import PaymentPrices from '../../components/PaymentPrices'
-import { CASH_DISCOUNT_PERCENTAGE, IVA_PERCENTAGE, cashPrice, mpImmediatePrice, withIva } from '../../utils/paymentPricing'
+import { CASH_DISCOUNT_PERCENTAGE, IVA_PERCENTAGE, cashPrice, mpImmediatePrice, transferTotal, totalIvaIncluido } from '../../utils/paymentPricing'
 import { etiquetaEnvio } from '../../utils/envio'
 import { textoDemora } from '../../utils/demora'
 import { MONTO_MINIMO_PEDIDO_USD, useCotizacion, minimoArs, formatPesos } from '../../utils/minimoCompra'
@@ -159,7 +159,13 @@ function CheckoutPage() {
   // Misma cuenta que PrecioService.totalACobrar: productos − puntos, + IVA si es bancarizado, + envío.
   const envioArs = Number(opcionElegida?.totalArs || 0)
   const totalSinIvaConEnvio = Math.max(0, totalArs - descuentoPuntosArs) + envioArs
-  const totalTransferenciaConEnvio = withIva(Math.max(0, totalArs - descuentoPuntosArs)) + envioArs
+  // Elit, Invid y el local ya traen el IVA: solo se suma sobre el resto (proporcional, como el backend).
+  const ivaIncluidoArs = totalIvaIncluido(items)
+  const todoIvaIncluido = items.length > 0 && ivaIncluidoArs >= totalArs
+  const textoIva = todoIvaIncluido ? 'Precios con IVA incluido (se factura).'
+    : ivaIncluidoArs > 0 ? `Suma ${IVA_PERCENTAGE}% de IVA a los productos que no lo traen incluido (se factura).`
+    : `Incluye ${IVA_PERCENTAGE}% de IVA sobre los productos (se factura).`
+  const totalTransferenciaConEnvio = transferTotal(totalArs, ivaIncluidoArs, descuentoPuntosArs) + envioArs
   const totalEfectivoConEnvio = Math.max(0, cashPrice(totalArs) - descuentoPuntosArs) + envioArs
   const totalMercadoPago = mpImmediatePrice(totalTransferenciaConEnvio)
 
@@ -368,7 +374,7 @@ function CheckoutPage() {
         <h2 style={{ fontSize: '17px', margin: '0 0 6px' }}>Forma de pago</h2>
         <label style={{ display: 'flex', gap: '10px', padding: '10px 0', cursor: 'pointer' }}>
           <input type="radio" name="medioPago" checked={medioPago === 'TRANSFERENCIA'} onChange={() => setMedioPago('TRANSFERENCIA')} />
-          <span><strong>Transferencia bancaria — $ {formatNumber(totalTransferenciaConEnvio)}</strong><br /><small style={{ color: 'var(--color-text-muted)' }}>Incluye {IVA_PERCENTAGE}% de IVA sobre los productos (se factura). Al confirmar te mostramos el pedido para coordinar el pago.</small></span>
+          <span><strong>Transferencia bancaria — $ {formatNumber(totalTransferenciaConEnvio)}</strong><br /><small style={{ color: 'var(--color-text-muted)' }}>{textoIva} Al confirmar te mostramos el pedido para coordinar el pago.</small></span>
         </label>
         <label style={{ display: 'flex', gap: '10px', padding: '10px 0', borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}>
           <input type="radio" name="medioPago" checked={medioPago === 'EFECTIVO'} onChange={() => setMedioPago('EFECTIVO')} />
@@ -376,7 +382,7 @@ function CheckoutPage() {
         </label>
         <label style={{ display: 'flex', gap: '10px', padding: '10px 0', borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}>
           <input type="radio" name="medioPago" checked={medioPago === 'MERCADO_PAGO'} onChange={() => setMedioPago('MERCADO_PAGO')} />
-          <span><strong>Mercado Pago — $ {formatNumber(totalMercadoPago)}</strong><br /><small style={{ color: 'var(--color-text-muted)' }}>Incluye {IVA_PERCENTAGE}% de IVA sobre los productos (se factura). Podés pagar en 1, 3, 6 o 12 cuotas fijas.</small></span>
+          <span><strong>Mercado Pago — $ {formatNumber(totalMercadoPago)}</strong><br /><small style={{ color: 'var(--color-text-muted)' }}>{textoIva} Podés pagar en 1, 3, 6 o 12 cuotas fijas.</small></span>
         </label>
       </div>
 

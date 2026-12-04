@@ -6,7 +6,7 @@ import './Landing.css'
 import PromotionsCarousel from '../../components/PromotionsCarousel'
 import PromoArmado from '../../components/PromoArmado'
 import AvisoMinimo from '../../components/AvisoMinimo'
-import { cashPrice, withIva } from '../../utils/paymentPricing'
+import { cashPrice, transferPrice } from '../../utils/paymentPricing'
 import useRevelar from '../../utils/useRevelar'
 
 const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=` +
@@ -109,12 +109,13 @@ const IconWhatsApp = () => (
 )
 
 // Los dos precios en pesos: efectivo (sin IVA, el más bajo, primero) y transferencia (con IVA), más el de dólares.
-function Precios({ ars, usd, className = '' }) {
+function Precios({ ars, usd, className = '', ivaIncluido = false }) {
   if (!ars) return null
   return (
     <div className={`lp-precios ${className}`.trim()}>
       <div className="lp-precio-efectivo"><strong>$ {fmt(cashPrice(ars))}</strong> <span>efectivo</span></div>
-      <div className="lp-precio-transf">$ {fmt(withIva(ars))} <span>transferencia c/IVA</span></div>
+      <div className="lp-precio-transf">$ {fmt(transferPrice(ars, ivaIncluido))} <span>transferencia c/IVA</span></div>
+      {ivaIncluido && <div className="lp-precio-transf"><span>IVA incluido</span></div>}
       {usd > 0 && <div className="lp-precio-transf">US$ {usd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>}
     </div>
   )
@@ -130,7 +131,7 @@ function TarjetaProducto({ p, i = 0 }) {
       <div className="lp-prod-body">
         {p.categoria && <span className="lp-prod-cat">{p.categoria}</span>}
         <h3 className="lp-prod-name">{nombreDe(p)}</h3>
-        <Precios ars={ars} usd={precioDesde(p)} />
+        <Precios ars={ars} usd={precioDesde(p)} ivaIncluido={p.ivaIncluido} />
         <span className="lp-link">Ver producto ›</span>
       </div>
     </Link>
@@ -230,7 +231,7 @@ function LandingPage() {
                 {/* eager: son las imágenes principales de la portada. */}
                 <img src={p.imagenUrl} alt={nombreDe(p)} loading="eager" onError={() => marcarImagenRota(p.id)} />
                 <span className="lp-vidriera-nombre">{cortar(nombreDe(p), 30)}</span>
-                <Precios ars={precioArsDesde(p)} usd={precioDesde(p)} className="lp-precios-chico" />
+                <Precios ars={precioArsDesde(p)} usd={precioDesde(p)} className="lp-precios-chico" ivaIncluido={p.ivaIncluido} />
               </Link>
             ))}
           </div>

@@ -60,6 +60,7 @@ export function CartProvider({ children }) {
         demoraEntregaMinDias: producto.demoraEntregaMinDias ?? null,
         demoraEntregaMaxDias: producto.demoraEntregaMaxDias ?? null,
         enLocal: !!producto.enLocal,
+        ivaIncluido: !!producto.ivaIncluido,
         cantidad
       }]
     })
@@ -125,7 +126,8 @@ export function CartProvider({ children }) {
         precioArs: Number(encontrado.variante.precioArs),
         demoraEntregaMinDias: encontrado.producto.demoraEntregaMinDias ?? null,
         demoraEntregaMaxDias: encontrado.producto.demoraEntregaMaxDias ?? null,
-        enLocal: !!encontrado.producto.enLocal
+        enLocal: !!encontrado.producto.enLocal,
+        ivaIncluido: !!encontrado.producto.ivaIncluido
       })
     }
 

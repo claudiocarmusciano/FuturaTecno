@@ -57,6 +57,10 @@ public class PedidoItem extends BaseEntity {
     @Column(name = "stock_local_reservado", nullable = false)
     private Integer stockLocalReservado = 0;
 
+    /** Precio con IVA incluido (Elit, Invid, local; V55): al cobrar no se le suma IVA. */
+    @Column(name = "iva_incluido", nullable = false)
+    private Boolean ivaIncluido = false;
+
     @Column(name = "demora_entrega_min_dias")
     private Integer demoraEntregaMinDias;
 
@@ -177,6 +181,9 @@ public class PedidoItem extends BaseEntity {
         this.precioCatalogoUsd = precioCatalogoUsd;
     }
 
+    public Boolean getIvaIncluido() { return ivaIncluido; }
+    public void setIvaIncluido(Boolean ivaIncluido) { this.ivaIncluido = ivaIncluido; }
+    public boolean esIvaIncluido() { return Boolean.TRUE.equals(ivaIncluido); }
     public Integer getStockLocalReservado() { return stockLocalReservado; }
     public void setStockLocalReservado(Integer stockLocalReservado) { this.stockLocalReservado = stockLocalReservado; }
 }

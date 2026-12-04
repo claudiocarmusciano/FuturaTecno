@@ -134,7 +134,7 @@ public class MercadoPagoService {
 
     private BigDecimal totalACobrar(Pedido pedido) {
         return precioService.totalACobrar("MERCADO_PAGO", pedido.getTotalArs(), pedido.getDescuentoPuntosArs(),
-                pedido.getCostoEnvioArs(), pedido.getIvaPorcentaje());
+                pedido.getCostoEnvioArs(), pedido.getIvaPorcentaje(), pedido.getTotalIvaIncluidoArs());
     }
 
     private EstadoPago mapearEstado(String status) {

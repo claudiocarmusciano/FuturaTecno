@@ -98,4 +98,14 @@ class PrecioServiceTest {
         assertEquals(new BigDecimal("21"), service.ivaParaMedioPago("MERCADO_PAGO"));
         assertEquals(BigDecimal.ZERO, service.ivaParaMedioPago("EFECTIVO"));
     }
+
+    @Test
+    void loQueTieneIvaIncluidoNoPagaIvaDeNuevo() {
+        PrecioService service = new PrecioService(new BigDecimal("6.29"), new BigDecimal("21"), new BigDecimal("5"), new BigDecimal("21"));
+        BigDecimal envio = new BigDecimal("100.00");
+        // Todo con IVA incluido (Elit/Invid/local): por transferencia es el precio tal cual + envío.
+        assertEquals(new BigDecimal("1100.00"), service.totalACobrar("TRANSFERENCIA", new BigDecimal("1000"), null, envio, new BigDecimal("21"), new BigDecimal("1000")));
+        // Mixto: 600 con IVA incluido + 400 sin IVA → 600 + 400 × 1,21 + 100.
+        assertEquals(new BigDecimal("1184.00"), service.totalACobrar("TRANSFERENCIA", new BigDecimal("1000"), null, envio, new BigDecimal("21"), new BigDecimal("600")));
+    }
 }

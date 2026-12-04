@@ -127,6 +127,7 @@ public class PedidoService {
 
         pedido.setTotalUsd(totalUsd);
         pedido.setTotalArs(totalArs);
+        pedido.setTotalIvaIncluidoArs(totalIvaIncluido(pedido));
         // El admin queda exento: es la única forma de probar el cobro real de punta a punta con
         // un producto barato (y devolverse la plata) sin comprar US$ 250.
         if (totalUsd.compareTo(MONTO_MINIMO_PEDIDO_USD) < 0 && !"ADMIN".equals(usuario.getRol())) {
@@ -178,6 +179,12 @@ public class PedidoService {
      * (PrecioService); solo una orden manual puede pasar {@code precioAcordadoUsd}, y en ese caso
      * se guarda también el del catálogo para dejar registro del cambio.
      */
+    /** Suma de los renglones con IVA incluido (V55). */
+    private static BigDecimal totalIvaIncluido(Pedido pedido) {
+        return pedido.getItems().stream().filter(PedidoItem::esIvaIncluido)
+                .map(PedidoItem::subtotalArs).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private PedidoItem armarItem(Pedido pedido, Long varianteId, Integer cantidadPedida, BigDecimal cotizacion,
                                  BigDecimal precioAcordadoUsd) {
         if (varianteId == null) {
@@ -212,6 +219,7 @@ public class PedidoService {
         item.setEspecificaciones(limpiar(variante.getEspecificaciones(), 500));
         item.setSku(producto.skuCamuflado());
         item.setImagenUrl(producto.getImagenUrl());
+        item.setIvaIncluido(producto.ivaIncluido());
         item.setCantidad(cantidad);
         item.setPrecioUnitarioUsd(precioUsd);
         item.setPrecioUnitarioArs(precioService.aArs(precioUsd, cotizacion));
@@ -322,6 +330,7 @@ public class PedidoService {
         }
         pedido.setTotalUsd(totalUsd);
         pedido.setTotalArs(totalArs);
+        pedido.setTotalIvaIncluidoArs(totalIvaIncluido(pedido));
 
         String modoEnvio = limpiar(req.getModoEnvio(), 30);
         String cpDestino = limpiar(req.getCpDestino(), 10);
@@ -535,10 +544,11 @@ public class PedidoService {
         dto.setCostoEnvioArs(p.getCostoEnvioArs());
         dto.setMedioPago(p.getMedioPago());
         dto.setIvaPorcentaje(p.getIvaPorcentaje());
+        dto.setTotalIvaIncluidoArs(p.getTotalIvaIncluidoArs());
         dto.setTotalCobroArs("MERCADO_PAGO".equals(p.getMedioPago()) && p.getMontoPagoArs() != null
                 ? p.getMontoPagoArs()
                 : precioService.totalACobrar(p.getMedioPago(), p.getTotalArs(), p.getDescuentoPuntosArs(),
-                        p.getCostoEnvioArs(), p.getIvaPorcentaje()));
+                        p.getCostoEnvioArs(), p.getIvaPorcentaje(), p.getTotalIvaIncluidoArs()));
         dto.setEstadoPago(p.getEstadoPago() != null ? p.getEstadoPago().name() : null);
         dto.setMercadoPagoPaymentId(p.getMercadoPagoPaymentId());
         dto.setMercadoPagoStatusDetail(p.getMercadoPagoStatusDetail());
@@ -566,6 +576,7 @@ public class PedidoService {
             idto.setPrecioUnitarioArs(i.getPrecioUnitarioArs());
             idto.setSubtotalUsd(i.subtotalUsd());
             idto.setSubtotalArs(i.subtotalArs());
+            idto.setIvaIncluido(i.esIvaIncluido());
             idto.setDemoraEntregaMinDias(i.getDemoraEntregaMinDias());
             idto.setDemoraEntregaMaxDias(i.getDemoraEntregaMaxDias());
             if (paraAdmin) idto.setPrecioCatalogoUsd(i.getPrecioCatalogoUsd());
