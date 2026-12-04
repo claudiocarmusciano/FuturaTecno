@@ -126,7 +126,8 @@ export default function StockLocalPage() {
         <h2 style={{ fontSize: '17px', marginTop: 0 }}>Agregar producto</h2>
         <form onSubmit={buscarBase} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <input type="search" value={busquedaBase} onChange={e => setBusquedaBase(e.target.value)}
-            placeholder="Buscar en los productos de proveedores para copiar datos y foto" style={{ flex: '1 1 300px' }} />
+            placeholder="Buscar en los productos de proveedores para copiar datos y foto"
+            style={{ flex: '1 1 300px', borderRadius: '12px', fontSize: '17px', padding: '10px 14px' }} />
           <button type="submit" className="btn btn-secondary">Buscar</button>
           <button type="button" className="btn btn-primary" onClick={() => { setForm({ ...VACIO }); setResultadosBase([]) }}>Cargar desde cero</button>
         </form>
