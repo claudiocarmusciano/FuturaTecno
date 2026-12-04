@@ -115,7 +115,7 @@ function Precios({ ars, usd, className = '', ivaIncluido = false }) {
     <div className={`lp-precios ${className}`.trim()}>
       <div className="lp-precio-efectivo"><strong>$ {fmt(cashPrice(ars))}</strong> <span>efectivo</span></div>
       <div className="lp-precio-transf">$ {fmt(transferPrice(ars, ivaIncluido))} <span>transferencia c/IVA</span></div>
-      {ivaIncluido && <div className="lp-precio-transf"><span>IVA incluido</span></div>}
+      <div className="lp-precio-transf"><span>{ivaIncluido ? 'IVA incluido' : 'sin IVA'}</span></div>
       {usd > 0 && <div className="lp-precio-transf">US$ {usd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>}
     </div>
   )

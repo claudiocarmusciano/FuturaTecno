@@ -161,7 +161,8 @@ function CartPage() {
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>Total de productos</div>
             <PaymentPrices precio={totalArs} usdPrice={totalUsd} transferPriceOverride={transferTotal(totalArs, totalIvaIncluido(items))}
-              ivaIncluido={items.length > 0 && items.every(i => i.ivaIncluido)} />
+              ivaIncluido={items.length > 0 && items.every(i => i.ivaIncluido)}
+              etiquetaIva={items.every(i => i.ivaIncluido) ? 'IVA incluido' : items.some(i => i.ivaIncluido) ? null : 'sin IVA'} />
           </div>
         </div>
       </div>

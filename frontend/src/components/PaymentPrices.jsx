@@ -9,10 +9,14 @@ const dolares = (value) => Number(value).toLocaleString('es-AR', { minimumFracti
  * transferencia con IVA incluido y el aviso de Mercado Pago. Lo bancarizado se factura (2026-11-25).
  * Los overrides los usa el checkout, que ya trae los totales con envío y puntos.
  * `ivaIncluido` (Elit, Invid, local): el precio ya trae el IVA, así que por transferencia no se suma.
+ * El resto (Cozzo, Kadabra, listas JSON…) dice "sin IVA" (2026-12-04, pedido del usuario).
+ * `etiquetaIva` fuerza el texto (null = ninguno, p. ej. un carrito mixto); con override no se muestra.
  */
-export default function PaymentPrices({ precio, compact = false, cashPriceOverride, transferPriceOverride, usdPrice, ivaIncluido = false }) {
+export default function PaymentPrices({ precio, compact = false, cashPriceOverride, transferPriceOverride, usdPrice, ivaIncluido = false, etiquetaIva }) {
   const efectivo = cashPriceOverride ?? cashPrice(precio)
   const transferencia = transferPriceOverride ?? transferPrice(precio, ivaIncluido)
+  const etiqueta = etiquetaIva !== undefined ? etiquetaIva
+    : transferPriceOverride != null ? null : (ivaIncluido ? 'IVA incluido' : 'sin IVA')
 
   return (
     <div className="pp" style={{ marginTop: compact ? '4px' : '8px', fontSize: compact ? '12px' : '14px' }}>
@@ -22,7 +26,7 @@ export default function PaymentPrices({ precio, compact = false, cashPriceOverri
       <div className="pp-sub" style={{ color: 'var(--color-text-muted)' }}>
         <span className="pp-largo">en contado </span>efectivo <span className="pp-largo">({CASH_DISCOUNT_PERCENTAGE}% OFF)</span>
         {Number(usdPrice) > 0 && <> · <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>US$ {dolares(usdPrice)}</strong></>}
-        {ivaIncluido && <> · <span className="pp-iva-incluido" style={{ color: 'var(--color-text)', fontWeight: 600 }}>IVA incluido</span></>}
+        {etiqueta && <> · <span className="pp-iva" style={{ color: 'var(--color-text)', fontWeight: 600 }}>{etiqueta}</span></>}
       </div>
       <div className="pp-secundario" style={{ marginTop: '6px', color: 'var(--color-text)', fontWeight: 600 }}>
         $ {money(transferencia)} por transferencia <span className="pp-largo" style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>(IVA incluido)</span>
