@@ -25,10 +25,11 @@ export default function PresupuestosPage() {
     {lista?.length > 0 && (
       <div className="card" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-          <thead><tr style={{ textAlign: 'left' }}><th>Fecha</th><th>Cliente</th><th>Contacto</th><th>Presupuesto</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
+          <thead><tr style={{ textAlign: 'left' }}><th>N°</th><th>Fecha</th><th>Cliente</th><th>Contacto</th><th>Presupuesto</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
           <tbody>
             {lista.map(p => (<Fragment key={p.id}>
               <tr style={{ borderTop: '1px solid var(--color-border)' }}>
+                <td style={{ padding: '8px 6px', whiteSpace: 'nowrap' }}>{p.numero}{p.impreso && <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>impreso</div>}</td>
                 <td style={{ padding: '8px 6px', whiteSpace: 'nowrap' }}>{fecha(p.actualizado)}</td>
                 <td style={{ padding: '8px 6px' }}>{p.cliente}</td>
                 <td style={{ padding: '8px 6px', fontSize: '13px' }}>{p.email}{p.celular ? <><br />{p.celular}</> : null}</td>
@@ -39,7 +40,7 @@ export default function PresupuestosPage() {
                 </td>
                 <td style={{ padding: '8px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>$ {formatPesos(p.totalArs)}</td>
                 <td style={{ padding: '8px 6px' }}>
-                  <button className="btn btn-secondary" style={{ padding: '4px 10px' }} onClick={() => imprimirPresupuesto({ nombre: p.nombre, items: p.resumen || [], totalArs: p.totalArs, totalUsd: p.totalUsd, fecha: p.actualizado, cliente: p.cliente })}>Imprimir</button>
+                  <button className="btn btn-secondary" style={{ padding: '4px 10px' }} onClick={() => imprimirPresupuesto({ nombre: p.nombre, items: p.resumen || [], totalArs: p.totalArs, totalUsd: p.totalUsd, numero: p.numero, fecha: p.actualizado, cliente: p.cliente })}>Imprimir</button>
                 </td>
               </tr>
               {abierto === p.id && (

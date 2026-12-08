@@ -38,6 +38,7 @@ public class SecurityConfig {
                         // así que toda ruta privada nueva tiene que listarse explícitamente.
                         .requestMatchers("/api/pedidos/**").authenticated()
                         .requestMatchers("/api/puntos/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/presupuestos/impresion").permitAll()
                         .requestMatchers("/api/presupuestos/**", "/api/presupuestos").authenticated()
                         .anyRequest().permitAll()
                 )

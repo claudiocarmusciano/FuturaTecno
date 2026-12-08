@@ -54,6 +54,30 @@ public class PresupuestoPcService {
         return vista(repo.save(p), false);
     }
 
+    /**
+     * Imprimir (V56, 2026-12-08): todo presupuesto impreso queda guardado y numerado, también el de un
+     * invitado (sin usuario). Si es un presupuesto propio ya guardado, se actualiza ese y conserva su número.
+     */
+    @Transactional
+    public Map<String, Object> imprimir(String email, Map<String, Object> body) {
+        Usuario u = email == null ? null : usuarios.findByEmailIgnoreCase(email).orElse(null);
+        Long id = body.get("presupuestoId") instanceof Number n ? n.longValue() : null;
+        PresupuestoPc p = (u != null && id != null) ? repo.findByIdAndUsuarioId(id, u.getId()).orElse(null) : null;
+        if (p == null) {
+            p = new PresupuestoPc();
+            p.setUsuario(u);
+        }
+        String nombre = body.get("nombre") instanceof String s ? s.trim() : "";
+        if (!nombre.isEmpty() || p.getNombre() == null)
+            p.setNombre(nombre.isEmpty() ? "Armá tu PC" : nombre.length() > 120 ? nombre.substring(0, 120) : nombre);
+        p.setSeleccion(json(body.get("seleccion"), "la selección"));
+        p.setResumen(json(body.get("resumen"), "el resumen"));
+        p.setTotalArs(numero(body.get("totalArs"), true));
+        p.setTotalUsd(numero(body.get("totalUsd"), false));
+        p.setImpresoAt(java.time.LocalDateTime.now());
+        return vista(repo.save(p), false);
+    }
+
     @Transactional
     public void borrar(String email, Long id) {
         PresupuestoPc p = repo.findByIdAndUsuarioId(id, usuario(email).getId())
@@ -95,6 +119,8 @@ public class PresupuestoPcService {
     private Map<String, Object> vista(PresupuestoPc p, boolean conCliente) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", p.getId());
+        m.put("numero", String.format("%06d", p.getId()));
+        m.put("impreso", p.getImpresoAt());
         m.put("nombre", p.getNombre());
         m.put("seleccion", leer(p.getSeleccion()));
         m.put("resumen", leer(p.getResumen()));
@@ -104,6 +130,7 @@ public class PresupuestoPcService {
         m.put("actualizado", p.getUpdatedAt());
         if (conCliente) {
             Usuario u = p.getUsuario();
+            if (u == null) { m.put("cliente", "Invitado"); return m; }
             String nombre = ((u.getNombre() == null ? "" : u.getNombre()) + " " + (u.getApellido() == null ? "" : u.getApellido())).trim();
             m.put("cliente", nombre.isEmpty() ? u.getEmail() : nombre);
             m.put("email", u.getEmail());

@@ -43,7 +43,7 @@ export default function MisPresupuestosPage() {
       <div key={p.id} className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '18px' }}>{p.nombre}</h2>
+            <h2 style={{ margin: 0, fontSize: '18px' }}>{p.nombre} <span style={{ fontWeight: 400, fontSize: '14px', color: 'var(--color-text-muted)' }}>N° {p.numero}</span></h2>
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '3px' }}>Guardado el {fecha(p.actualizado)} · precios de ese día</div>
           </div>
           <strong style={{ whiteSpace: 'nowrap' }}>$ {formatPesos(p.totalArs)}</strong>
@@ -53,7 +53,7 @@ export default function MisPresupuestosPage() {
         </ul>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <Link to={abrir(p)} className="btn btn-primary">Abrir y editar</Link>
-          <button className="btn btn-secondary" onClick={() => imprimirPresupuesto({ nombre: p.nombre, items: p.resumen || [], totalArs: p.totalArs, totalUsd: p.totalUsd, fecha: p.actualizado })}>Imprimir</button>
+          <button className="btn btn-secondary" onClick={() => imprimirPresupuesto({ nombre: p.nombre, items: p.resumen || [], totalArs: p.totalArs, totalUsd: p.totalUsd, numero: p.numero, fecha: p.actualizado })}>Imprimir</button>
           <button className="btn btn-secondary" onClick={() => borrar(p)}>Borrar</button>
         </div>
       </div>

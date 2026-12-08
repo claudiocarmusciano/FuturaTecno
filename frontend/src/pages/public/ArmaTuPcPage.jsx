@@ -262,6 +262,10 @@ export default function ArmaTuPcPage() {
   })
   const [guardando, setGuardando] = useState(false)
   const [avisoGuardado, setAvisoGuardado] = useState(null)
+  // El armado tal como quedó la última vez que se guardó o imprimió (link corto): si cambia, "Limpiar" avisa.
+  const [registrado, setRegistrado] = useState(null)
+  const [imprimiendo, setImprimiendo] = useState(false)
+  const [ultimoNumero, setUltimoNumero] = useState(null)
 
   useEffect(() => {
     axios.get('/api/arma-tu-pc/componentes')
@@ -287,6 +291,8 @@ export default function ArmaTuPcPage() {
         else faltan++
       }
       setSeleccion(depurar(armado))
+      // Si es un presupuesto guardado que se reabre, ya está registrado tal cual.
+      if (searchParams.get('presupuesto')) setRegistrado(aLink(depurar(armado)))
       setAvisoLink(faltan
         ? `Abriste un armado compartido. ${faltan} ${faltan === 1 ? 'componente ya no está disponible' : 'componentes ya no están disponibles'}: elegí un reemplazo.`
         : 'Abriste un armado compartido. Podés cambiar lo que quieras.')
@@ -452,16 +458,53 @@ export default function ArmaTuPcPage() {
     navigate('/carrito')
   }
 
-  const empezarDeNuevo = () => { setSeleccion({}); setPaso(0); setAvisoLink(null); setPresupuesto(null) }
+  const empezarDeNuevo = () => { setSeleccion({}); setPaso(0); setAvisoLink(null); setPresupuesto(null); setRegistrado(null); setUltimoNumero(null); setAvisoGuardado(null) }
+
+  /** "Limpiar presupuesto" (2026-12-08): antes de borrar, avisa si el armado actual no se guardó ni imprimió. */
+  const limpiar = () => {
+    const sinRegistrar = registrado !== aLink(seleccion)
+    const pregunta = sinRegistrar
+      ? 'Este presupuesto todavía no lo guardaste ni lo imprimiste. Si lo limpiás, se pierde. ¿Limpiar igual?'
+      : '¿Limpiar el presupuesto y arrancar uno nuevo de cero?'
+    if (window.confirm(pregunta)) empezarDeNuevo()
+  }
 
   const itemsPresupuesto = () => PASOS.filter(p => seleccion[p.clave]).map(p => {
     const s = seleccion[p.clave]
     return { titulo: p.titulo, marca: s.item.marca, modelo: s.item.modelo, cantidad: s.cantidad, precioArs: Number(s.item.precioArs), precioUsd: Number(s.item.precioUsd) }
   })
 
-  const imprimir = () => imprimirPresupuesto({
-    nombre: presupuesto?.nombre, items: itemsPresupuesto(), totalArs: totales.ars, totalUsd: totales.usd
-  })
+  // Cada impresión queda guardada y numerada en la base (V56), también la de un invitado. La ventana se
+  // abre en el clic, antes de esperar al servidor, para que el navegador no la bloquee.
+  const imprimir = async () => {
+    const ventana = window.open('', '_blank')
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:32px">Preparando el presupuesto…</p>')
+    const items = itemsPresupuesto()
+    const armado = aLink(seleccion)
+    setImprimiendo(true)
+    let numero = null
+    // Reimprimir sin cambios no crea otro número.
+    if (registrado === armado && ultimoNumero && !presupuesto) {
+      if (ventana) imprimirPresupuesto({ nombre: presupuesto?.nombre, items, totalArs: totales.ars, totalUsd: totales.usd, numero: ultimoNumero, ventana })
+      setImprimiendo(false)
+      return
+    }
+    try {
+      const { data } = await axios.post('/api/presupuestos/impresion', {
+        presupuestoId: presupuesto?.id ?? null, nombre: presupuesto?.nombre || '', seleccion: { armado },
+        resumen: items, totalArs: totales.ars, totalUsd: totales.usd
+      })
+      numero = data.numero
+      setUltimoNumero(data.numero)
+      setRegistrado(armado)
+      if (isAuth && !presupuesto) setPresupuesto({ id: data.id, nombre: data.nombre })
+      setAvisoGuardado({ ok: true, texto: `Presupuesto N° ${data.numero} guardado.` })
+    } catch {
+      setAvisoGuardado({ ok: false, texto: 'No se pudo guardar el número del presupuesto; se imprime igual.' })
+    } finally { setImprimiendo(false) }
+    if (!ventana) { alert('Tu navegador bloqueó la ventana del presupuesto. Permití las ventanas emergentes e intentá de nuevo.'); return }
+    imprimirPresupuesto({ nombre: presupuesto?.nombre, items, totalArs: totales.ars, totalUsd: totales.usd, numero, ventana })
+  }
 
   const guardarPresupuesto = async (comoNuevo) => {
     const editar = presupuesto && !comoNuevo
@@ -474,7 +517,9 @@ export default function ArmaTuPcPage() {
         ? await axios.put(`/api/presupuestos/${presupuesto.id}`, body)
         : await axios.post('/api/presupuestos', body)
       setPresupuesto({ id: data.id, nombre: data.nombre })
-      setAvisoGuardado({ ok: true, texto: `Guardado como "${data.nombre}". Lo ves en Mis presupuestos.` })
+      setRegistrado(aLink(seleccion))
+      setUltimoNumero(data.numero)
+      setAvisoGuardado({ ok: true, texto: `Guardado como "${data.nombre}" (N° ${data.numero}). Lo ves en Mis presupuestos.` })
     } catch (e) {
       setAvisoGuardado({ ok: false, texto: e.response?.data?.error || 'No se pudo guardar el presupuesto.' })
     } finally {
@@ -697,7 +742,7 @@ export default function ArmaTuPcPage() {
 
             {hayAlgo && (
               <div className="atp-compartir">
-                <button className="btn btn-secondary" onClick={imprimir}>Imprimir presupuesto</button>
+                <button className="btn btn-secondary" onClick={imprimir} disabled={imprimiendo}>{imprimiendo ? 'Preparando…' : 'Imprimir presupuesto'}</button>
                 {isAuth ? (
                   <button className="btn btn-secondary" onClick={() => guardarPresupuesto(false)} disabled={guardando}>
                     {guardando ? 'Guardando…' : presupuesto ? 'Guardar cambios' : 'Guardar presupuesto'}
@@ -712,12 +757,12 @@ export default function ArmaTuPcPage() {
             )}
             {avisoGuardado && (
               <p className="atp-envio-msg" style={{ color: avisoGuardado.ok ? 'var(--color-accion)' : 'var(--color-danger)' }}>
-                {avisoGuardado.texto}{avisoGuardado.ok && <> <Link to="/mis-presupuestos">Ver</Link></>}
+                {avisoGuardado.texto}{avisoGuardado.ok && isAuth && <> <Link to="/mis-presupuestos">Ver</Link></>}
               </p>
             )}
 
             {hayAlgo && (
-              <button className="atp-reiniciar" onClick={empezarDeNuevo}>Empezar de nuevo</button>
+              <button className="btn btn-secondary atp-limpiar" style={{ width: '100%', marginTop: '10px' }} onClick={limpiar}>Limpiar presupuesto</button>
             )}
           </div>
         </aside>

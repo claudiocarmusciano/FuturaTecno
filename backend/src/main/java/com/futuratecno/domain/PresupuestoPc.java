@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 @Table(name = "presupuestos_pc")
 public class PresupuestoPc extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "usuario_id", nullable = false)
+    @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
     @Column(nullable = false, length = 120)
@@ -25,6 +25,12 @@ public class PresupuestoPc extends BaseEntity {
 
     @Column(name = "total_usd", precision = 14, scale = 2)
     private BigDecimal totalUsd;
+
+    /** Última vez que se imprimió (V56). Null = solo guardado. */
+    @Column(name = "impreso_at")
+    private java.time.LocalDateTime impresoAt;
+    public java.time.LocalDateTime getImpresoAt() { return impresoAt; }
+    public void setImpresoAt(java.time.LocalDateTime impresoAt) { this.impresoAt = impresoAt; }
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }

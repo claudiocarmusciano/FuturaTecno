@@ -6,8 +6,10 @@ const usd = n => Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits:
 /**
  * Abre el presupuesto de "Armá tu PC" en una ventana aparte, lista para imprimir o guardar como PDF.
  * `items`: [{ titulo, marca, modelo, cantidad, precioArs, precioUsd }] con precios UNITARIOS.
+ * `numero`: número del presupuesto guardado (V56). `ventana`: una ventana ya abierta (hay que abrirla
+ * en el clic, antes de esperar al servidor, o el navegador la bloquea).
  */
-export function imprimirPresupuesto({ nombre, items, totalArs, totalUsd, fecha = new Date(), cliente }) {
+export function imprimirPresupuesto({ nombre, items, totalArs, totalUsd, fecha = new Date(), cliente, numero, ventana }) {
   const filas = items.map(i => `<tr>
       <td>${esc(i.titulo)}</td>
       <td>${esc([i.marca, i.modelo].filter(Boolean).join(' '))}</td>
@@ -18,7 +20,7 @@ export function imprimirPresupuesto({ nombre, items, totalArs, totalUsd, fecha =
   const dia = new Date(fecha).toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' })
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presupuesto ${esc(nombre || 'Armá tu PC')} — Tecnópolis Olavarría</title>
+<title>Presupuesto ${numero ? `N° ${esc(numero)} ` : ''}${esc(nombre || 'Armá tu PC')} — Tecnópolis Olavarría</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #16181d; margin: 32px; }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #0077b3; padding-bottom: 12px; }
@@ -39,7 +41,7 @@ export function imprimirPresupuesto({ nombre, items, totalArs, totalUsd, fecha =
   <img src="${window.location.origin}/marca/tecnopolis-olavarria-logo-sobre-blanco.svg" alt="Tecnópolis Olavarría" width="212" height="53">
   <div style="text-align:right;font-size:12px;color:#555">tecnopolisolavarria.com</div>
 </header>
-<h1>Presupuesto · ${esc(nombre || 'Armá tu PC')}</h1>
+<h1>Presupuesto${numero ? ` N° ${esc(numero)}` : ''} · ${esc(nombre || 'Armá tu PC')}</h1>
 <p class="meta">${esc(dia)}${cliente ? ` · ${esc(cliente)}` : ''}</p>
 <table>
   <thead><tr><th>Componente</th><th>Producto</th><th class="n">Cant.</th><th class="n">Pesos</th><th class="n">Dólares</th></tr></thead>
@@ -50,7 +52,7 @@ export function imprimirPresupuesto({ nombre, items, totalArs, totalUsd, fecha =
 <div class="acciones"><button onclick="window.print()">Imprimir o guardar PDF</button></div>
 <script>window.addEventListener('load', function () { setTimeout(function () { window.print() }, 300) })</script>
 </body></html>`
-  const w = window.open('', '_blank')
+  const w = ventana || window.open('', '_blank')
   if (!w) { alert('Tu navegador bloqueó la ventana del presupuesto. Permití las ventanas emergentes e intentá de nuevo.'); return }
   w.document.open()
   w.document.write(html)
