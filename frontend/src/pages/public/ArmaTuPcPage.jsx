@@ -654,6 +654,31 @@ export default function ArmaTuPcPage() {
           </button>
           <div className="atp-resumen-cuerpo">
             <h2>Tu PC</h2>
+            {/* Presupuesto arriba de todo (2026-12-09): el panel se desplaza por dentro y Safari esconde la barra,
+                así que al final de la lista nadie veía estos botones. */}
+            {hayAlgo && (
+              <div className="atp-presupuesto">
+                <div className="atp-presupuesto-botones">
+                  <button className="btn btn-primary" onClick={imprimir} disabled={imprimiendo}>{imprimiendo ? 'Preparando…' : 'Imprimir presupuesto'}</button>
+                  {isAuth ? (
+                    <button className="btn btn-secondary" onClick={() => guardarPresupuesto(false)} disabled={guardando}>
+                      {guardando ? 'Guardando…' : presupuesto ? 'Guardar cambios' : 'Guardar presupuesto'}
+                    </button>
+                  ) : (
+                    <Link className="btn btn-secondary" to="/login" state={{ from: '/arma-tu-pc' }}>Ingresá para guardarlo</Link>
+                  )}
+                </div>
+                {isAuth && presupuesto && (
+                  <button className="atp-reiniciar" onClick={() => guardarPresupuesto(true)} disabled={guardando}>Guardar como presupuesto nuevo</button>
+                )}
+                {avisoGuardado && (
+                  <p className="atp-envio-msg" style={{ color: avisoGuardado.ok ? 'var(--color-accion)' : 'var(--color-danger)' }}>
+                    {avisoGuardado.texto}{avisoGuardado.ok && isAuth && <> <Link to="/mis-presupuestos">Ver</Link></>}
+                  </p>
+                )}
+                <button className="atp-reiniciar atp-limpiar" onClick={limpiar}>Limpiar presupuesto</button>
+              </div>
+            )}
             <ul>
               {PASOS.map((p, i) => {
                 const s = seleccion[p.clave]
@@ -740,30 +765,6 @@ export default function ArmaTuPcPage() {
               </div>
             )}
 
-            {hayAlgo && (
-              <div className="atp-compartir">
-                <button className="btn btn-secondary" onClick={imprimir} disabled={imprimiendo}>{imprimiendo ? 'Preparando…' : 'Imprimir presupuesto'}</button>
-                {isAuth ? (
-                  <button className="btn btn-secondary" onClick={() => guardarPresupuesto(false)} disabled={guardando}>
-                    {guardando ? 'Guardando…' : presupuesto ? 'Guardar cambios' : 'Guardar presupuesto'}
-                  </button>
-                ) : (
-                  <Link className="btn btn-secondary" to="/login" state={{ from: '/arma-tu-pc' }}>Ingresá para guardarlo</Link>
-                )}
-              </div>
-            )}
-            {isAuth && presupuesto && hayAlgo && (
-              <button className="atp-reiniciar" onClick={() => guardarPresupuesto(true)} disabled={guardando}>Guardar como presupuesto nuevo</button>
-            )}
-            {avisoGuardado && (
-              <p className="atp-envio-msg" style={{ color: avisoGuardado.ok ? 'var(--color-accion)' : 'var(--color-danger)' }}>
-                {avisoGuardado.texto}{avisoGuardado.ok && isAuth && <> <Link to="/mis-presupuestos">Ver</Link></>}
-              </p>
-            )}
-
-            {hayAlgo && (
-              <button className="btn btn-secondary atp-limpiar" style={{ width: '100%', marginTop: '10px' }} onClick={limpiar}>Limpiar presupuesto</button>
-            )}
           </div>
         </aside>
       </div>
