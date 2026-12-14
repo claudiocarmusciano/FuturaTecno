@@ -52,6 +52,13 @@ final class ExclusionesCarga {
     private static final Pattern CAJA = Pattern.compile(
             "\\bSIN CAJA\\b|\\bS/ ?CAJA\\b|\\bCAJA (DANADA|ROTA|GOLPEADA|AVERIADA|ABOLLADA|MALTRATADA|CON (DETALLES?|DANOS?|GOLPES?))\\b|"
             + "\\bDANOS? EN (LA )?CAJA\\b|\\b(DAMAGED|BROKEN) BOX\\b|\\bBOX DAMAGED\\b|\\bNO BOX\\b|\\bWITHOUT BOX\\b");
+    /**
+     * Usados y tester (pedido del usuario, 2026-12-14): mismo descarte silencioso que la caja.
+     * "Tester" es el equipo de exhibición/prueba de los mayoristas de celulares.
+     */
+    private static final Pattern USADO_O_TESTER = Pattern.compile(
+            "\\bTESTERS?\\b|\\bUSAD[OA]S?\\b|\\bUSED\\b|\\bPRE ?OWNED\\b|\\bSEMI ?NUEV[OA]S?\\b|REACONDICIONAD|"
+            + "\\bREFURB(ISHED)?\\b|\\bOPEN ?BOX\\b|\\bCPO\\b|\\bEXHIBICION\\b");
     private static final Pattern REPLICA = Pattern.compile(
             "REPLICA|\\bCLON(E|ICO|ES)?\\b|\\bAAA\\+?(?=\\s|$)|\\b1\\s?[:.]\\s?1\\b|\\bCOPIA\\b|NO ORIGINAL|ALTERNATIV[OA]");
 
@@ -75,8 +82,9 @@ final class ExclusionesCarga {
     }
 
     static boolean sinCajaOCajaDanada(String... textos) {
-        return CAJA.matcher(Stream.of(textos).filter(Objects::nonNull).map(ExclusionesCarga::normalizar)
-                .collect(Collectors.joining(" "))).find();
+        String todo = Stream.of(textos).filter(Objects::nonNull).map(ExclusionesCarga::normalizar)
+                .collect(Collectors.joining(" "));
+        return CAJA.matcher(todo).find() || USADO_O_TESTER.matcher(todo).find();
     }
 
     static String normalizar(String s) {

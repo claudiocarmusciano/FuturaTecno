@@ -77,6 +77,18 @@ class ExclusionesCargaTest {
     }
 
     @Test
+    void usadosYTesterSeDescartan() {
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("iPhone 14 Pro 128GB Tester"));
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("iPhone 13 128GB", null, "{condicion=Usado}"));
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("Galaxy S23 256GB USADO"));
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("iPhone 15 Pro (Pre-owned)"));
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("Moto G84 Reacondicionado"));
+        assertTrue(ExclusionesCarga.sinCajaOCajaDanada("iPhone 12 64GB Semi Nuevo"));
+        assertFalse(ExclusionesCarga.sinCajaOCajaDanada("iPhone 16 128GB", "Nuevo sellado"));
+        assertFalse(ExclusionesCarga.sinCajaOCajaDanada("Galaxy A16 4/128 Black"));
+    }
+
+    @Test
     void loQueSoloSeParecesSeCarga() {
         assertNull(m("Cooler Master", "Ventilador 120mm ARGB"));
         assertNull(m("Lenovo", "IdeaPad Slim 3 con ventilador silencioso"));
